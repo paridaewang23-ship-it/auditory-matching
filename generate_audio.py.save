@@ -1,0 +1,52 @@
+import requests
+import os
+import json
+import base64
+
+API_KEY = "YOUR_API_KEY"
+
+os.makedirs("audio", exist_ok=True)
+
+words = [
+    "아", "이", "우", "에", "오",
+    "바", "파", "마", "나", "다", "타",
+    "사과", "바나나", "포도", "딸기",
+    "가방", "신발", "모자", "안경",
+    "사자", "코끼리", "토끼", "강아지",
+    "빨간", "파란", "노란", "초록",
+    "하나", "둘", "셋", "넷", "다섯",
+    "엄마", "아빠", "선생님",
+]
+
+def generate_tts(text, filename):
+    url = f"https://texttospeech.googleapis.com/v1/text:synthesize?key={API_KEY}"
+    payload = {
+        "input": {"text": text},
+        "voice": {
+            "languageCode": "ko-KR",
+            "name": "ko-KR-Wavenet-A",
+            "ssmlGender": "FEMALE"
+        },
+        "audioConfig": {
+            "audioEncoding": "MP3",
+            "speakingRate": 0.9,
+            "pitch": 1.0
+        }
+    }
+    response = requests.post(url, json=payload)
+    if response.status_code == 200:
+        audio_data = base64.b64decode(response.json()["audioContent"])
+        with open(f"audio/{filename}.mp3", "wb") as f:
+            f.write(audio_data)
+        print(f"✅ {text}")
+    else:
+        print(f"❌ {text}: {response.status_code} - {response.text}")
+
+for word in words:
+    generate_tts(word, word.replace(" ", "_"))
+
+ㅁnano generate_audio.py
+
+
+
+print("\n완료! audio/ 폴더 확인해봐.")

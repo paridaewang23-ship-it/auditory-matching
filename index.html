@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>청각 매칭 훈련</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Apple SD Gothic Neo', sans-serif;
+            background: #f0f4f8;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+        }
+        .header {
+            background: white;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .header h2 { font-size: 18px; color: #333; }
+        .phase-badge {
+            background: #4a90e2;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            gap: 30px;
+        }
+        .play-btn {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: #4a90e2;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(74,144,226,0.4);
+            transition: transform 0.1s;
+        }
+        .play-btn:active { transform: scale(0.95); }
+        .play-btn span { font-size: 48px; }
+        .play-btn p { color: white; font-size: 14px; font-weight: bold; }
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .choice-btn {
+            padding: 30px 10px;
+            border-radius: 16px;
+            background: white;
+            border: 3px solid #eee;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.15s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+        .choice-btn:active { transform: scale(0.97); }
+        .choice-btn.correct {
+            border-color: #2ed573;
+            background: #f0fff4;
+            color: #2ed573;
+        }
+        .choice-btn.wrong {
+            border-color: #ff4757;
+            background: #fff5f5;
+            opacity: 0.4;
+        }
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 15px;
+            color: #666;
+        }
+        .stats span { font-weight: bold; color: #333; }
+        .footer {
+            background: white;
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-primary { background: #4a90e2; color: white; }
+        .btn-secondary { background: #f0f0f0; color: #555; }
+
+        /* 단계 선택 화면 */
+        #view-phase {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            gap: 15px;
+        }
+        .phase-card {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 16px;
+            padding: 20px 25px;
+            border: 3px solid #eee;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .phase-card:active { transform: scale(0.98); }
+        .phase-card h3 { font-size: 17px; color: #333; margin-bottom: 5px; }
+        .phase-card p { font-size: 13px; color: #888; }
+        .phase-card.locked { opacity: 0.4; cursor: default; }
+        .phase-card.completed { border-color: #2ed573; }
+    </style>
+</head>
+<body>
+
+<!-- 화면 1: 단계 선택 -->
+<div id="view-phase" style="display:flex;">
+    <h2 style="font-size:22px; color:#333; margin-bottom:5px;">🎧 청각 매칭 훈련</h2>
+    <p style="color:#888; margin-bottom:15px;">단계를 선택하세요</p>
+
+    <div class="phase-card" onclick="startPhase(1)">
+        <h3>Phase 1 · 소리 vs 무음</h3>
+        <p>소리가 있는 쪽을 골라요</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(2)">
+        <h3>Phase 2 · 소리 vs 백색소음</h3>
+        <p>말소리와 소음을 구별해요</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(3)">
+        <h3>Phase 3 · 단모음 변별</h3>
+        <p>아 / 이 / 우 / 에 / 오</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(4)">
+        <h3>Phase 4 · 단자음 변별</h3>
+        <p>바 / 파 / 마 / 나 / 다</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(5)">
+        <h3>Phase 5 · 2음절 단어 (쉬움)</h3>
+        <p>사과 / 신발 / 모자 등</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(6)">
+        <h3>Phase 6 · 2음절 단어 (유사음)</h3>
+        <p>소리가 비슷한 단어 구별</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(7)">
+        <h3>Phase 7 · 다음절 단어</h3>
+        <p>코끼리 / 강아지 / 바나나 등</p>
+    </div>
+    <div class="phase-card" onclick="startPhase(8)">
+        <h3>Phase 8 · 혼합 변별</h3>
+        <p>다양한 단어를 섞어서 구별</p>
+    </div>
+</div>
+
+<!-- 화면 2: 게임 -->
+<div id="view-game" style="display:none; flex-direction:column; height:100%;">
+    <div class="header">
+        <button onclick="goHome()" style="background:none; border:1px solid #ddd; border-radius:8px; padding:6px 12px; cursor:pointer; font-size:14px;">← 목록</button>
+        <span id="phase-label" class="phase-badge">Phase 1</span>
+        <div class="stats">정 <span id="stat-correct">0</span> · 오 <span id="stat-wrong">0</span></div>
+    </div>
+    <div class="content">
+        <button class="play-btn" onclick="playTarget()">
+            <span>🔊</span>
+            <p>눌러서 듣기</p>
+        </button>
+        <div class="choices" id="choices"></div>
+    </div>
+    <div class="footer">
+        <button class="btn btn-secondary" onclick="nextTrial()">건너뛰기</button>
+        <button class="btn btn-primary" onclick="playTarget()">🔊 다시 듣기</button>
+    </div>
+</div>
+
+<script>
+// === 단계별 데이터 ===
+const PHASES = {
+    1: {
+        name: "소리 vs 무음",
+        trials: [
+            { target: "아", choices: ["아", "silence"] },
+            { target: "이", choices: ["이", "silence"] },
+            { target: "우", choices: ["우", "silence"] },
+            { target: "엄마", choices: ["엄마", "silence"] },
+            { target: "사과", choices: ["사과", "silence"] },
+        ]
+    },
+    2: {
+        name: "소리 vs 백색소음",
+        trials: [
+            { target: "아", choices: ["아", "noise"] },
+            { target: "이", choices: ["이", "noise"] },
+            { target: "엄마", choices: ["엄마", "noise"] },
+            { target: "사과", choices: ["사과", "noise"] },
+            { target: "아빠", choices: ["아빠", "noise"] },
+        ]
+    },
+    3: {
+        name: "단모음 변별",
+        trials: [
+            { target: "아", choices: ["아", "이"] },
+            { target: "우", choices: ["우", "에"] },
+            { target: "오", choices: ["오", "아"] },
+            { target: "이", choices: ["이", "우"] },
+            { target: "에", choices: ["에", "오"] },
+        ]
+    },
+    4: {
+        name: "단자음 변별",
+        trials: [
+            { target: "바", choices: ["바", "파"] },
+            { target: "마", choices: ["마", "나"] },
+            { target: "다", choices: ["다", "타"] },
+            { target: "나", choices: ["나", "마"] },
+            { target: "파", choices: ["파", "바"] },
+        ]
+    },
+    5: {
+        name: "2음절 단어 (쉬움)",
+        trials: [
+            { target: "사과", choices: ["사과", "신발"] },
+            { target: "모자", choices: ["모자", "가방"] },
+            { target: "포도", choices: ["포도", "딸기"] },
+            { target: "안경", choices: ["안경", "모자"] },
+            { target: "신발", choices: ["신발", "사과"] },
+        ]
+    },
+    6: {
+        name: "2음절 단어 (유사음)",
+        trials: [
+            { target: "바나나", choices: ["바나나", "파란"] },
+            { target: "빨간", choices: ["빨간", "파란"] },
+            { target: "노란", choices: ["노란", "초록"] },
+            { target: "하나", choices: ["하나", "다섯"] },
+            { target: "둘", choices: ["둘", "셋"] },
+        ]
+    },
+    7: {
+        name: "다음절 단어",
+        trials: [
+            { target: "코끼리", choices: ["코끼리", "강아지"] },
+            { target: "바나나", choices: ["바나나", "코끼리"] },
+            { target: "선생님", choices: ["선생님", "강아지"] },
+            { target: "강아지", choices: ["강아지", "토끼"] },
+            { target: "토끼", choices: ["토끼", "사자"] },
+        ]
+    },
+    8: {
+        name: "혼합 변별",
+        trials: [
+            { target: "사과", choices: ["사과", "코끼리"] },
+            { target: "엄마", choices: ["엄마", "선생님"] },
+            { target: "빨간", choices: ["빨간", "강아지"] },
+            { target: "하나", choices: ["하나", "바나나"] },
+            { target: "모자", choices: ["모자", "파란"] },
+        ]
+    }
+};
+
+// === 상태 ===
+let currentPhase = 1;
+let trials = [];
+let trialIndex = 0;
+let correct = 0;
+let wrong = 0;
+let answered = false;
+
+// === 오디오 ===
+function getAudioPath(word) {
+    if (word === "silence") return null;
+    if (word === "noise") return null;
+    return `audio/${word}.mp3`;
+}
+
+function playAudio(word) {
+    if (word === "silence") return;
+    if (word === "noise") {
+        playNoise();
+        return;
+    }
+    const path = getAudioPath(word);
+    const audio = new Audio(path);
+    audio.play().catch(e => console.log("재생 오류:", e));
+}
+
+function playNoise() {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = ctx.sampleRate * 0.8;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.3;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start();
+}
+
+function playSilence() {
+    // 아무것도 재생 안 함
+}
+
+// === 화면 전환 ===
+function goHome() {
+    document.getElementById('view-phase').style.display = 'flex';
+    document.getElementById('view-game').style.display = 'none';
+}
+
+function startPhase(phase) {
+    currentPhase = phase;
+    trials = [...PHASES[phase].trials].sort(() => Math.random() - 0.5);
+    trialIndex = 0;
+    correct = 0;
+    wrong = 0;
+    answered = false;
+
+    document.getElementById('view-phase').style.display = 'none';
+    document.getElementById('view-game').style.display = 'flex';
+    document.getElementById('phase-label').textContent = `Phase ${phase}`;
+
+    updateStats();
+    renderTrial();
+}
+
+// === 시도 렌더링 ===
+function renderTrial() {
+    if (trialIndex >= trials.length) {
+        trials = [...PHASES[currentPhase].trials].sort(() => Math.random() - 0.5);
+        trialIndex = 0;
+    }
+
+    answered = false;
+    const trial = trials[trialIndex];
+    const shuffled = [...trial.choices].sort(() => Math.random() - 0.5);
+
+    const container = document.getElementById('choices');
+    container.innerHTML = '';
+
+    shuffled.forEach(word => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = word === 'silence' ? '🔇 무음' : word === 'noise' ? '🌊 소음' : word;
+        btn.onclick = () => checkAnswer(word, trial.target, btn);
+        container.appendChild(btn);
+    });
+
+    setTimeout(() => playTarget(), 500);
+}
+
+function playTarget() {
+    const trial = trials[trialIndex];
+    playAudio(trial.target);
+}
+
+function checkAnswer(selected, target, btn) {
+    if (answered) return;
+    answered = true;
+
+    const allBtns = document.querySelectorAll('.choice-btn');
+
+    if (selected === target) {
+        btn.classList.add('correct');
+        correct++;
+        updateStats();
+        setTimeout(() => nextTrial(), 1200);
+    } else {
+        btn.classList.add('wrong');
+        wrong++;
+        updateStats();
+        // 교정 시도: 정답 하이라이트
+        allBtns.forEach(b => {
+            if (b.textContent === target) b.classList.add('correct');
+        });
+        setTimeout(() => {
+            answered = false;
+            allBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+            playTarget();
+        }, 1500);
+    }
+}
+
+function nextTrial() {
+    trialIndex++;
+    renderTrial();
+}
+
+function updateStats() {
+    document.getElementById('stat-correct').textContent = correct;
+    document.getElementById('stat-wrong').textContent = wrong;
+}
+</script>
+</body>
+</html>
